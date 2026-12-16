@@ -35,8 +35,8 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Dompetku.apk
