@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'database.dart';
 import 'models.dart';
 
 /// Penyimpanan offline persisten untuk Web (localStorage via SharedPreferences).
@@ -29,8 +30,20 @@ class WebStore {
     final raw = prefs.getString(_kStoreKey);
     if (raw != null && raw.isNotEmpty) {
       _loadFromJson(raw);
+      // Terapkan migrasi warna semantik sekali untuk kategori bawaan
+      if (prefs.getInt('dompetku_web_schema') != 2) {
+        for (final c in _categories) {
+          if (c['is_default'] == 1) {
+            final newColor = AppDatabase.kSemanticDefaultColors[c['name']];
+            if (newColor != null) c['color'] = newColor;
+          }
+        }
+        await prefs.setInt('dompetku_web_schema', 2);
+        await _persist();
+      }
     } else {
       _seedDefaults();
+      await prefs.setInt('dompetku_web_schema', 2);
       await _persist();
     }
     _loaded = true;
@@ -79,19 +92,19 @@ class WebStore {
     var cid = 1;
     final defaultCats = [
       Category(id: cid++, name: 'Gaji', type: TxType.income, icon: 'salary', color: 0xFF16A34A, isDefault: true),
-      Category(id: cid++, name: 'Bonus', type: TxType.income, icon: 'bonus', color: 0xFF0EA5E9, isDefault: true),
-      Category(id: cid++, name: 'Penjualan', type: TxType.income, icon: 'sales', color: 0xFFF59E0B, isDefault: true),
-      Category(id: cid++, name: 'Transfer Masuk', type: TxType.income, icon: 'transfer_in', color: 0xFF14B8A6, isDefault: true),
+      Category(id: cid++, name: 'Bonus', type: TxType.income, icon: 'bonus', color: 0xFFD97706, isDefault: true),
+      Category(id: cid++, name: 'Penjualan', type: TxType.income, icon: 'sales', color: 0xFF0284C7, isDefault: true),
+      Category(id: cid++, name: 'Transfer Masuk', type: TxType.income, icon: 'transfer_in', color: 0xFF0D9488, isDefault: true),
       Category(id: cid++, name: 'Lainnya', type: TxType.income, icon: 'other_in', color: 0xFF64748B, isDefault: true),
-      Category(id: cid++, name: 'Makan & Minum', type: TxType.expense, icon: 'food', color: 0xFFF97316, isDefault: true),
-      Category(id: cid++, name: 'Transportasi', type: TxType.expense, icon: 'transport', color: 0xFF0EA5E9, isDefault: true),
-      Category(id: cid++, name: 'Belanja', type: TxType.expense, icon: 'shopping', color: 0xFFEC4899, isDefault: true),
-      Category(id: cid++, name: 'Tagihan', type: TxType.expense, icon: 'bill', color: 0xFF3B82F6, isDefault: true),
-      Category(id: cid++, name: 'Listrik', type: TxType.expense, icon: 'electric', color: 0xFFF59E0B, isDefault: true),
-      Category(id: cid++, name: 'Internet & Pulsa', type: TxType.expense, icon: 'wifi', color: 0xFF6366F1, isDefault: true),
+      Category(id: cid++, name: 'Makan & Minum', type: TxType.expense, icon: 'food', color: 0xFFEA580C, isDefault: true),
+      Category(id: cid++, name: 'Transportasi', type: TxType.expense, icon: 'transport', color: 0xFF2563EB, isDefault: true),
+      Category(id: cid++, name: 'Belanja', type: TxType.expense, icon: 'shopping', color: 0xFFDB2777, isDefault: true),
+      Category(id: cid++, name: 'Tagihan', type: TxType.expense, icon: 'bill', color: 0xFFDC2626, isDefault: true),
+      Category(id: cid++, name: 'Listrik', type: TxType.expense, icon: 'electric', color: 0xFFEAB308, isDefault: true),
+      Category(id: cid++, name: 'Internet & Pulsa', type: TxType.expense, icon: 'wifi', color: 0xFF0891B2, isDefault: true),
       Category(id: cid++, name: 'Kesehatan', type: TxType.expense, icon: 'health', color: 0xFFE11D48, isDefault: true),
-      Category(id: cid++, name: 'Hiburan', type: TxType.expense, icon: 'fun', color: 0xFF8B5CF6, isDefault: true),
-      Category(id: cid++, name: 'Pendidikan', type: TxType.expense, icon: 'education', color: 0xFF0F766E, isDefault: true),
+      Category(id: cid++, name: 'Hiburan', type: TxType.expense, icon: 'fun', color: 0xFF7C3AED, isDefault: true),
+      Category(id: cid++, name: 'Pendidikan', type: TxType.expense, icon: 'education', color: 0xFF4338CA, isDefault: true),
       Category(id: cid++, name: 'Lainnya', type: TxType.expense, icon: 'other_out', color: 0xFF64748B, isDefault: true),
       Category(id: cid++, name: 'Pinjaman Diterima', type: TxType.income, icon: 'debt', color: 0xFF14B8A6, isDefault: true, isSystem: true),
       Category(id: cid++, name: 'Terima Piutang', type: TxType.income, icon: 'debt', color: 0xFF22C55E, isDefault: true, isSystem: true),

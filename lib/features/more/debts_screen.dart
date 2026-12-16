@@ -43,7 +43,6 @@ class _DebtsScreenState extends State<DebtsScreen> {
     final personCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
-    DateTime? dueDate = DateTime.now().add(const Duration(days: 14));
     bool recordToBalance = true;
     int? pmId = methods.isNotEmpty ? methods.first.id : null;
 
@@ -94,23 +93,6 @@ class _DebtsScreenState extends State<DebtsScreen> {
                       const InputDecoration(labelText: 'Catatan (opsional)'),
                 ),
                 const SizedBox(height: 10),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Jatuh Tempo'),
-                  trailing: TextButton(
-                    onPressed: () async {
-                      final p = await showDatePicker(
-                        context: ctx,
-                        initialDate: dueDate ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                        locale: const Locale('id', 'ID'),
-                      );
-                      if (p != null) setModal(() => dueDate = p);
-                    },
-                    child: Text(dueDate == null ? 'Pilih' : fmtDate(dueDate!)),
-                  ),
-                ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Catat ke saldo'),
@@ -144,7 +126,6 @@ class _DebtsScreenState extends State<DebtsScreen> {
                         person: personCtrl.text.trim(),
                         amount: amt,
                         date: DateTime.now(),
-                        dueDate: dueDate,
                         note: noteCtrl.text.trim(),
                       ),
                       recordToBalance: recordToBalance,
@@ -428,10 +409,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
                                   children: [
                                     Text('$pct% terbayar',
                                         style: const TextStyle(fontSize: 11.5)),
-                                    if (d.dueDate != null)
-                                      Text('Jatuh tempo ${fmtDate(d.dueDate!)}',
-                                          style:
-                                              const TextStyle(fontSize: 11.5)),
+                                    Text(fmtDate(d.date),
+                                        style: const TextStyle(fontSize: 11.5)),
                                   ],
                                 ),
                               ],

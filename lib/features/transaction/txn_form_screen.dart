@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../widgets/receipt_image.dart';
 import '../../widgets/ui_kit.dart';
+import 'item_list_sheet.dart';
 
 class TxnFormScreen extends StatefulWidget {
   final TxType initialType;
@@ -44,11 +45,19 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
   int? _categoryId;
   int? _methodId;
   List<String> _photos = [];
+  List<LineItem> _items = [];
   Budget? _categoryBudget;
   bool _saving = false;
   bool _loading = true;
 
   bool get _isEdit => widget.existing != null;
+
+  static const _quickAmounts = [
+    (10000, '+10rb'),
+    (25000, '+25rb'),
+    (50000, '+50rb'),
+    (100000, '+100rb'),
+  ];
 
   @override
   void initState() {
@@ -87,7 +96,11 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
     }
     int? catId = _categoryId;
     if (catId == null || !cats.any((c) => c.id == catId)) {
-      catId = cats.isNotEmpty ? cats.first.id : null;
+      final preferred = _type.isIncome ? 'penjualan' : 'belanja';
+      final match = cats.where((c) => c.name.toLowerCase() == preferred);
+      catId = match.isNotEmpty
+          ? match.first.id
+          : (cats.isNotEmpty ? cats.first.id : null);
     }
     int? pmId = _methodId;
     if (pmId == null || !methods.any((m) => m.id == pmId)) {
@@ -125,6 +138,51 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
       final b = await _repo.budgetForCategory(id, _date);
       if (mounted) setState(() => _categoryBudget = b);
     }
+  }
+
+  void _addQuickAmount(int delta) {
+    final next = parseAmount(_amountCtrl.text) + delta;
+    final formatted = formatNumber(next);
+    _amountCtrl.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+    HapticFeedback.selectionClick();
+    setState(() {});
+  }
+
+  void _clearAmount() {
+    _amountCtrl.clear();
+    setState(() {});
+  }
+
+  Future<void> _openCalculator() async {
+    final res =
+        await showMiniCalculatorSheet(context, parseAmount(_amountCtrl.text));
+    if (res == null) return;
+    final formatted = res <= 0 ? '' : formatNumber(res);
+    _amountCtrl.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+    setState(() {});
+  }
+
+  Future<void> _openItemList() async {
+    final result = await showItemListSheet(context, initial: _items);
+    if (result == null) return;
+    setState(() {
+      _items = result;
+      if (_items.isNotEmpty) {
+        final total = _items.fold<int>(0, (s, e) => s + e.subtotal);
+        final formatted = formatNumber(total);
+        _amountCtrl.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+        _noteCtrl.text = _items.map((e) => e.formatLine()).join('\n');
+      }
+    });
   }
 
   Future<void> _pickDate() async {
@@ -181,7 +239,7 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool stayForNext = false}) async {
     final amount = parseAmount(_amountCtrl.text);
     if (amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -216,7 +274,24 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
       await AppState.instance.setLastPaymentMethod(_methodId);
       HapticFeedback.mediumImpact();
       AppState.instance.dataChanged();
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      if (stayForNext) {
+        setState(() {
+          _amountCtrl.clear();
+          _noteCtrl.clear();
+          _photos = [];
+          _items = [];
+          _date = DateTime.now();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Transaksi tersimpan! Silakan lanjut catat berikutnya.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      } else {
+        Navigator.pop(context, true);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -295,54 +370,228 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
 
-                          // Input Nominal Besar
+                          // Input Nominal Besar (tanpa garis kursor "|") + Kalkulator cepat
                           SoftCard(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 16),
+                                horizontal: 16, vertical: 14),
                             child: Column(
                               children: [
-                                Text(
-                                  'Nominal',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
+                                Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Text(
+                                      'Nominal',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                    ),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: IconButton(
+                                        tooltip: 'Kalkulator Cepat',
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: _openCalculator,
+                                        icon: const Icon(
+                                          Icons.calculate_outlined,
+                                          size: 21,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 4),
-                                TextField(
-                                  controller: _amountCtrl,
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  autofocus: !_isEdit && widget.fromBill == null,
-                                  inputFormatters: [ThousandsFormatter()],
-                                  style: TextStyle(
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w800,
-                                    color: _type.isIncome
-                                        ? AppColors.income
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    filled: false,
-                                    prefixText: 'Rp ',
-                                    prefixStyle: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w700,
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      'Rp ',
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                        color: _type.isIncome
+                                            ? AppColors.income
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                      ),
                                     ),
-                                    hintText: '0',
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
+                                    Flexible(
+                                      child: IntrinsicWidth(
+                                        child: TextField(
+                                          controller: _amountCtrl,
+                                          showCursor: false,
+                                          keyboardType: TextInputType.number,
+                                          textAlign: TextAlign.center,
+                                          autofocus:
+                                              !_isEdit && widget.fromBill == null,
+                                          inputFormatters: [
+                                            ThousandsFormatter()
+                                          ],
+                                          onChanged: (_) => setState(() {}),
+                                          style: TextStyle(
+                                            fontSize: 34,
+                                            fontWeight: FontWeight.w800,
+                                            color: _type.isIncome
+                                                ? AppColors.income
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                          ),
+                                          decoration: const InputDecoration(
+                                            filled: false,
+                                            hintText: '0',
+                                            isDense: true,
+                                            border: InputBorder.none,
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                // Chip nominal cepat
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    ..._quickAmounts.map((q) => ActionChip(
+                                          label: Text(q.$2,
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700)),
+                                          visualDensity: VisualDensity.compact,
+                                          shape: const StadiumBorder(),
+                                          backgroundColor: dark
+                                              ? Colors.white
+                                                  .withValues(alpha: 0.08)
+                                              : AppColors.canvasLight,
+                                          side: BorderSide.none,
+                                          onPressed: () =>
+                                              _addQuickAmount(q.$1),
+                                        )),
+                                    if (parseAmount(_amountCtrl.text) > 0)
+                                      ActionChip(
+                                        label: const Text('Reset',
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.expense)),
+                                        visualDensity: VisualDensity.compact,
+                                        shape: const StadiumBorder(),
+                                        backgroundColor: dark
+                                            ? AppColors.expense
+                                                .withValues(alpha: 0.2)
+                                            : AppColors.expensePastel,
+                                        side: BorderSide.none,
+                                        onPressed: _clearAmount,
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
+                          const SizedBox(height: 12),
+
+                          // Catatan tepat di bawah nominal (mendukung rincian multi-baris)
+                          TextField(
+                            controller: _noteCtrl,
+                            maxLines: 6,
+                            minLines: 1,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: _type.isIncome
+                                  ? 'Catatan pemasukan (mis. Gaji bulanan)'
+                                  : 'Catatan pengeluaran (mis. Makan siang)',
+                              prefixIcon: const Icon(Icons.notes_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Lampiran Bukti Tagihan & Rincian Barang (sejajar rapi)
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              PastelChip(
+                                label: 'Kamera',
+                                icon: Icons.camera_alt_rounded,
+                                bgColor: AppColors.purplePastel,
+                                fgColor: AppColors.purple,
+                                onTap: () => _addPhoto(ImageSource.camera),
+                              ),
+                              PastelChip(
+                                label: 'Galeri',
+                                icon: Icons.photo_library_rounded,
+                                bgColor: AppColors.primarySoft,
+                                fgColor: AppColors.primary,
+                                onTap: () => _addPhoto(ImageSource.gallery),
+                              ),
+                              PastelChip(
+                                label: _items.isEmpty
+                                    ? 'Rincian Barang'
+                                    : 'Barang (${_items.length})',
+                                icon: Icons.playlist_add_rounded,
+                                bgColor: AppColors.incomePastel,
+                                fgColor: AppColors.income,
+                                onTap: _openItemList,
+                              ),
+                            ],
+                          ),
+                          if (_photos.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 92,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _photos.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (_, i) {
+                                  final fp = _photos[i];
+                                  return Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: ReceiptImage(
+                                          source: fp,
+                                          width: 92,
+                                          height: 92,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 4,
+                                        right: 4,
+                                        child: GestureDetector(
+                                          onTap: () => setState(
+                                              () => _photos.removeAt(i)),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.black54,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.close,
+                                                size: 14, color: Colors.white),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 18),
 
                           // Kategori
@@ -359,7 +608,8 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
                               return PastelChip(
                                 label: c.name,
                                 icon: iconFor(c.icon),
-                                bgColor: color.withValues(alpha: dark ? 0.25 : 0.14),
+                                bgColor:
+                                    color.withValues(alpha: dark ? 0.25 : 0.14),
                                 fgColor: dark ? Colors.white : color,
                                 selected: sel,
                                 onTap: () => _selectCategory(c.id!),
@@ -481,103 +731,64 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-
-                          // Catatan
-                          TextField(
-                            controller: _noteCtrl,
-                            maxLines: 2,
-                            minLines: 1,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              hintText: 'Catatan (mis. Bayar listrik Desember)',
-                              prefixIcon: Icon(Icons.notes_rounded),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-
-                          // Bukti Tagihan
-                          const Text('Bukti Tagihan',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 14.5)),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              PastelChip(
-                                label: 'Kamera',
-                                icon: Icons.camera_alt_rounded,
-                                bgColor: AppColors.purplePastel,
-                                fgColor: AppColors.purple,
-                                onTap: () => _addPhoto(ImageSource.camera),
-                              ),
-                              const SizedBox(width: 10),
-                              PastelChip(
-                                label: 'Galeri',
-                                icon: Icons.photo_library_rounded,
-                                bgColor: AppColors.primarySoft,
-                                fgColor: AppColors.primary,
-                                onTap: () => _addPhoto(ImageSource.gallery),
-                              ),
-                            ],
-                          ),
-                          if (_photos.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 92,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _photos.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(width: 10),
-                                itemBuilder: (_, i) {
-                                  final fp = _photos[i];
-                                  return Stack(
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(16),
-                                        child: ReceiptImage(
-                                          source: fp,
-                                          width: 92,
-                                          height: 92,
-                                        ),
-                                      ),
-                                      Positioned(
-                                        top: 4,
-                                        right: 4,
-                                        child: GestureDetector(
-                                          onTap: () => setState(
-                                              () => _photos.removeAt(i)),
-                                          child: Container(
-                                            padding: const EdgeInsets.all(4),
-                                            decoration: const BoxDecoration(
-                                              color: Colors.black54,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(Icons.close,
-                                                size: 14, color: Colors.white),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            onPressed: _saving ? null : _save,
-                            child: _saving
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2, color: Colors.white),
-                                  )
-                                : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan'),
-                          ),
                         ],
                       ),
               ),
+              if (!_loading)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+                  child: (!_isEdit && widget.fromBill == null)
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(50),
+                                  side: const BorderSide(
+                                      color: AppColors.primary),
+                                  foregroundColor: AppColors.primary,
+                                  textStyle: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                                onPressed: _saving
+                                    ? null
+                                    : () => _save(stayForNext: true),
+                                child: const Text('Simpan & Lanjut'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(50),
+                                ),
+                                onPressed: _saving ? null : () => _save(),
+                                child: _saving
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white),
+                                      )
+                                    : const Text('Simpan'),
+                              ),
+                            ),
+                          ],
+                        )
+                      : FilledButton(
+                          onPressed: _saving ? null : () => _save(),
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
+                                )
+                              : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan'),
+                        ),
+                ),
             ],
           ),
         ),

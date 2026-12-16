@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../app/app_state.dart';
 import '../app/theme.dart';
 import '../core/format.dart';
 import '../data/models.dart';
+import 'receipt_image.dart';
 
 /// Kartu putih membulat (radius 24) dengan bayangan lembut sesuai desain referensi.
 class SoftCard extends StatelessWidget {
@@ -368,4 +371,168 @@ class SoftBlueHeaderBackground extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Avatar profil pengguna: menampilkan foto yang diunggah atau huruf inisial.
+class UserAvatar extends StatelessWidget {
+  final double radius;
+  final VoidCallback? onTap;
+  final bool showEditBadge;
+
+  const UserAvatar({
+    super.key,
+    this.radius = 25,
+    this.onTap,
+    this.showEditBadge = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final name = AppState.instance.userName;
+        final path = AppState.instance.avatarPath;
+        final size = radius * 2;
+        return GestureDetector(
+          onTap: onTap ?? () => showAvatarPickerSheet(context),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primary,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: softShadow(context),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: path != null && path.isNotEmpty
+                    ? ReceiptImage(
+                        key: ValueKey(path),
+                        source: path,
+                        width: size,
+                        height: size,
+                      )
+                    : Center(
+                        child: Text(
+                          name.isNotEmpty ? name[0].toUpperCase() : 'W',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: radius * 0.82,
+                          ),
+                        ),
+                      ),
+              ),
+              if (showEditBadge)
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: softShadow(context),
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_rounded,
+                      size: 11.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Bottom sheet untuk mengunggah atau menghapus foto profil pengguna.
+Future<void> showAvatarPickerSheet(BuildContext context) async {
+  final picker = ImagePicker();
+  final hasAvatar = (AppState.instance.avatarPath ?? '').isNotEmpty;
+
+  Future<void> pick(ImageSource source) async {
+    try {
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        imageQuality: 80,
+      );
+      if (file != null) {
+        await AppState.instance.setAvatarFromPickedFile(file);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengubah foto profil: $e')),
+        );
+      }
+    }
+  }
+
+  await showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Foto Profil',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.primarySoft,
+                child: Icon(Icons.photo_library_rounded,
+                    color: AppColors.primary),
+              ),
+              title: const Text('Pilih dari Galeri',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await pick(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.purplePastel,
+                child: Icon(Icons.camera_alt_rounded, color: AppColors.purple),
+              ),
+              title: const Text('Ambil dari Kamera',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await pick(ImageSource.camera);
+              },
+            ),
+            if (hasAvatar)
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.expensePastel,
+                  child: Icon(Icons.delete_outline_rounded,
+                      color: AppColors.expense),
+                ),
+                title: const Text('Hapus Foto Profil',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.expense)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await AppState.instance.clearAvatar();
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

@@ -21,8 +21,21 @@ class AppDatabase {
   Future<Database> _open() async {
     return openDatabase(
       await path,
-      version: 1,
+      version: 2,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          // Perbarui warna kategori bawaan agar lebih sesuai dengan maknanya.
+          for (final entry in kSemanticDefaultColors.entries) {
+            await db.update(
+              'categories',
+              {'color': entry.value},
+              where: 'name = ? AND is_default = 1',
+              whereArgs: [entry.key],
+            );
+          }
+        }
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE categories(
@@ -111,21 +124,39 @@ class AppDatabase {
     );
   }
 
+  /// Warna semantik untuk kategori bawaan (juga dipakai saat migrasi DB).
+  static const Map<String, int> kSemanticDefaultColors = {
+    'Gaji': 0xFF16A34A,             // Hijau zamrud (penghasilan)
+    'Bonus': 0xFFD97706,            // Emas / amber (bonus/hadiah)
+    'Penjualan': 0xFF0284C7,        // Biru langit (bisnis)
+    'Transfer Masuk': 0xFF0D9488,   // Teal (arus masuk)
+    'Makan & Minum': 0xFFEA580C,    // Oranye hangat (kuliner)
+    'Transportasi': 0xFF2563EB,     // Biru laut (perjalanan)
+    'Belanja': 0xFFDB2777,          // Pink magenta (shopping)
+    'Tagihan': 0xFFDC2626,          // Merah tegas (tagihan)
+    'Listrik': 0xFFEAB308,          // Kuning petir (listrik)
+    'Internet & Pulsa': 0xFF0891B2, // Biru cyan (jaringan)
+    'Kesehatan': 0xFFE11D48,        // Merah medis / rose
+    'Hiburan': 0xFF7C3AED,          // Ungu (hiburan)
+    'Pendidikan': 0xFF4338CA,       // Indigo (akademik)
+    'Lainnya': 0xFF64748B,          // Abu slate
+  };
+
   static const _defaultCategories = [
     Category(name: 'Gaji', type: TxType.income, icon: 'salary', color: 0xFF16A34A, isDefault: true),
-    Category(name: 'Bonus', type: TxType.income, icon: 'bonus', color: 0xFF0EA5E9, isDefault: true),
-    Category(name: 'Penjualan', type: TxType.income, icon: 'sales', color: 0xFFF59E0B, isDefault: true),
-    Category(name: 'Transfer Masuk', type: TxType.income, icon: 'transfer_in', color: 0xFF14B8A6, isDefault: true),
+    Category(name: 'Bonus', type: TxType.income, icon: 'bonus', color: 0xFFD97706, isDefault: true),
+    Category(name: 'Penjualan', type: TxType.income, icon: 'sales', color: 0xFF0284C7, isDefault: true),
+    Category(name: 'Transfer Masuk', type: TxType.income, icon: 'transfer_in', color: 0xFF0D9488, isDefault: true),
     Category(name: 'Lainnya', type: TxType.income, icon: 'other_in', color: 0xFF64748B, isDefault: true),
-    Category(name: 'Makan & Minum', type: TxType.expense, icon: 'food', color: 0xFFF97316, isDefault: true),
-    Category(name: 'Transportasi', type: TxType.expense, icon: 'transport', color: 0xFF0EA5E9, isDefault: true),
-    Category(name: 'Belanja', type: TxType.expense, icon: 'shopping', color: 0xFFEC4899, isDefault: true),
-    Category(name: 'Tagihan', type: TxType.expense, icon: 'bill', color: 0xFF3B82F6, isDefault: true),
-    Category(name: 'Listrik', type: TxType.expense, icon: 'electric', color: 0xFFF59E0B, isDefault: true),
-    Category(name: 'Internet & Pulsa', type: TxType.expense, icon: 'wifi', color: 0xFF6366F1, isDefault: true),
+    Category(name: 'Makan & Minum', type: TxType.expense, icon: 'food', color: 0xFFEA580C, isDefault: true),
+    Category(name: 'Transportasi', type: TxType.expense, icon: 'transport', color: 0xFF2563EB, isDefault: true),
+    Category(name: 'Belanja', type: TxType.expense, icon: 'shopping', color: 0xFFDB2777, isDefault: true),
+    Category(name: 'Tagihan', type: TxType.expense, icon: 'bill', color: 0xFFDC2626, isDefault: true),
+    Category(name: 'Listrik', type: TxType.expense, icon: 'electric', color: 0xFFEAB308, isDefault: true),
+    Category(name: 'Internet & Pulsa', type: TxType.expense, icon: 'wifi', color: 0xFF0891B2, isDefault: true),
     Category(name: 'Kesehatan', type: TxType.expense, icon: 'health', color: 0xFFE11D48, isDefault: true),
-    Category(name: 'Hiburan', type: TxType.expense, icon: 'fun', color: 0xFF8B5CF6, isDefault: true),
-    Category(name: 'Pendidikan', type: TxType.expense, icon: 'education', color: 0xFF0F766E, isDefault: true),
+    Category(name: 'Hiburan', type: TxType.expense, icon: 'fun', color: 0xFF7C3AED, isDefault: true),
+    Category(name: 'Pendidikan', type: TxType.expense, icon: 'education', color: 0xFF4338CA, isDefault: true),
     Category(name: 'Lainnya', type: TxType.expense, icon: 'other_out', color: 0xFF64748B, isDefault: true),
     // Kategori sistem untuk Hutang & Piutang
     Category(name: 'Pinjaman Diterima', type: TxType.income, icon: 'debt', color: 0xFF14B8A6, isDefault: true, isSystem: true),
