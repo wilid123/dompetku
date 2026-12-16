@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -47,3 +50,15 @@ jobs:
           name: Dompetku-APK
           path: build/app/outputs/flutter-apk/Dompetku.apk
           retention-days: 30
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest build/app/outputs/flutter-apk/Dompetku.apk --clobber
+          else
+            gh release create latest build/app/outputs/flutter-apk/Dompetku.apk \
+              --title "Dompetku (Versi Terbaru)" \
+              --notes "Tap **Dompetku.apk** di bawah untuk langsung mengunduh dan install di HP Android."
+          fi

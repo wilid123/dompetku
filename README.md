@@ -2,6 +2,14 @@
 
 Aplikasi mobile pencatat keuangan pribadi yang ringan, modern, dan **100% offline** (tanpa login/server). Dibangun dengan Flutter untuk Android (serta mendukung preview di Web).
 
+## Download untuk Android
+
+[![Download Dompetku APK](https://img.shields.io/badge/Download-Dompetku.apk%20(Android)-3B82F6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wilid123/dompetku/releases/latest/download/Dompetku.apk)
+
+1. Tap tombol **Download Dompetku.apk** di atas (atau buka halaman [Releases](https://github.com/wilid123/dompetku/releases/latest)).
+2. Buka file `Dompetku.apk` yang terunduh di HP Android Anda.
+3. Pilih **Install** (izinkan *Install from unknown sources* jika diminta).
+
 ## Fitur Utama
 
 - **Catat Terima & Bayar** — input nominal dengan pemisah ribuan otomatis, pilih kategori, metode pembayaran (Tunai, Transfer, QRIS, E-Wallet, Kartu), tanggal/waktu, catatan, dan lampiran foto bukti tagihan (kamera/galeri).
@@ -63,6 +71,6 @@ flutter analyze
 flutter test
 ```
 
-## Build APK Otomatis (GitHub Actions)
+## Build & Rilis APK Otomatis (GitHub Actions)
 
-Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`, ±10 MB) setiap kali ada push ke branch `main`. File APK dapat diunduh melalui tab **Actions → Summary → Artifacts → `Dompetku-APK`**.
+Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`, ±10 MB) dan memperbarui halaman [Releases](https://github.com/wilid123/dompetku/releases/latest) setiap kali ada push ke branch `main`.
