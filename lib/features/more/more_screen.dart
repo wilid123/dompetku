@@ -4,6 +4,8 @@ import '../../app/app_state.dart';
 import '../../app/theme.dart';
 import '../../services/backup_service.dart';
 import '../../widgets/ui_kit.dart';
+import '../quick_scan/scan_bridge.dart';
+import '../quick_scan/scan_settings.dart';
 import 'budgets_screen.dart';
 import 'debts_screen.dart';
 import 'manage_master_screen.dart';
@@ -153,6 +155,18 @@ class _MoreScreenState extends State<MoreScreen> {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
                 children: [
+                  if (supportsScan) ...[
+                    _MenuTile(
+                      icon: Icons.document_scanner_outlined,
+                      color: AppColors.primary,
+                      title: 'Quick Scan',
+                      subtitle: isAndroidScan ? 'Pindai nominal dan atur tombol melayang' : 'Pindai nominal dari gambar',
+                      onTap: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const ScanSettings()),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 64),
+                  ],
                   _MenuTile(
                     icon: Icons.donut_large_rounded,
                     color: AppColors.purple,

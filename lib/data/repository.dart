@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
@@ -99,6 +100,28 @@ class Repository {
   }
 
   // ---------------- Transaksi ----------------
+  Future<List<String>> transactionNotes(TxType type) async {
+    final Iterable<String> notes;
+    if (kIsWeb) {
+      notes = await _web.transactionNotes(type);
+    } else {
+      final db = await _dbp.db;
+      final rows = await db.query(
+        'transactions',
+        columns: ['note'],
+        where: 'type = ?',
+        whereArgs: [type.name],
+        orderBy: 'updated_at DESC, id DESC',
+      );
+      notes = rows.map((row) => row['note'] as String? ?? '');
+    }
+    final seen = <String>{};
+    return [
+      for (final note in notes.map((text) => text.trim()))
+        if (note.isNotEmpty && seen.add(note.toLowerCase())) note,
+    ];
+  }
+
   static const _selectTxn = '''
     SELECT t.*, c.name AS c_name, c.icon AS c_icon, c.color AS c_color,
       pm.name AS pm_name,
@@ -195,6 +218,25 @@ class Repository {
     final rows = await db.query('attachments',
         where: 'transaction_id = ?', whereArgs: [txnId], orderBy: 'id ASC');
     return rows.map(Attachment.fromMap).toList();
+  }
+
+  Future<int> saveScan(Txn txn, Uint8List? receipt) async {
+    if (receipt == null) return saveTransaction(txn, []);
+    final jpeg = receipt.first == 0xff;
+    if (kIsWeb) {
+      final mime = jpeg ? 'image/jpeg' : 'image/png';
+      return saveTransaction(txn, [Uri.dataFromBytes(receipt, mimeType: mime).toString()]);
+    }
+    final dir = await receiptsDir();
+    final name = 'scan_${DateTime.now().microsecondsSinceEpoch}.${jpeg ? 'jpg' : 'png'}';
+    final file = File(p.join(dir.path, name));
+    try {
+      await file.writeAsBytes(receipt);
+      return await saveTransaction(txn, [file.path]);
+    } catch (_) {
+      await _deleteFiles([file.path]);
+      rethrow;
+    }
   }
 
   Future<int> saveTransaction(Txn t, List<String> photoPaths) async {

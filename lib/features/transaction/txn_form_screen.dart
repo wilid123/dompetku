@@ -13,6 +13,7 @@ import '../../data/repository.dart';
 import '../../widgets/receipt_image.dart';
 import '../../widgets/ui_kit.dart';
 import 'item_list_sheet.dart';
+import 'transaction_note_field.dart';
 
 class TxnFormScreen extends StatefulWidget {
   final TxType initialType;
@@ -42,6 +43,7 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
   late DateTime _date;
   List<Category> _categories = [];
   List<PaymentMethod> _methods = [];
+  List<String> _noteHistory = [];
   int? _categoryId;
   int? _methodId;
   List<String> _photos = [];
@@ -87,8 +89,11 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
   }
 
   Future<void> _loadData() async {
-    final cats = await _repo.categories(type: _type);
+    final type = _type;
+    final cats = await _repo.categories(type: type);
     final methods = await _repo.paymentMethods();
+    final notes = await _repo.transactionNotes(type);
+    if (!mounted || type != _type) return;
     List<String> photos = _photos;
     if (_isEdit && _loading) {
       final atts = await _repo.attachments(widget.existing!.id!);
@@ -110,10 +115,11 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
     if (_type == TxType.expense && catId != null) {
       budget = await _repo.budgetForCategory(catId, _date);
     }
-    if (!mounted) return;
+    if (!mounted || type != _type) return;
     setState(() {
       _categories = cats;
       _methods = methods;
+      _noteHistory = notes;
       _categoryId = catId;
       _methodId = pmId;
       _photos = photos;
@@ -126,6 +132,7 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
     if (_type == t) return;
     setState(() {
       _type = t;
+      _noteHistory = [];
       _categoryId = null;
       _categoryBudget = null;
     });
@@ -277,6 +284,13 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
       if (!mounted) return;
       if (stayForNext) {
         setState(() {
+          if (txn.type == _type && txn.note.isNotEmpty) {
+            final key = txn.note.toLowerCase();
+            _noteHistory = [
+              txn.note,
+              ..._noteHistory.where((note) => note.toLowerCase() != key),
+            ];
+          }
           _amountCtrl.clear();
           _noteCtrl.clear();
           _photos = [];
@@ -503,18 +517,13 @@ class _TxnFormScreenState extends State<TxnFormScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          // Catatan tepat di bawah nominal (mendukung rincian multi-baris)
-                          TextField(
+                          TransactionNoteField(
+                            key: ObjectKey(_noteHistory),
                             controller: _noteCtrl,
-                            maxLines: 6,
-                            minLines: 1,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              hintText: _type.isIncome
-                                  ? 'Catatan pemasukan (mis. Gaji bulanan)'
-                                  : 'Catatan pengeluaran (mis. Makan siang)',
-                              prefixIcon: const Icon(Icons.notes_rounded),
-                            ),
+                            history: _noteHistory,
+                            hintText: _type.isIncome
+                                ? 'Catatan pemasukan (mis. Gaji bulanan)'
+                                : 'Catatan pengeluaran (mis. Makan siang)',
                           ),
                           const SizedBox(height: 14),
 

@@ -1,0 +1,10 @@
+Vendored for offline recognition. Only the LSTM runtime and English Latin
+digit model are used. No remote worker, API key or CDN is required.
+
+tesseract.js 6.0.1 (Apache-2.0, https://github.com/naptha/tesseract.js)
+  dist/tesseract.min.js, dist/worker.min.js and their license notices
+tesseract.js-core 6.1.2 (Apache-2.0, https://github.com/naptha/tesseract.js-core)
+  tesseract-core-lstm.wasm.js
+@tesseract.js-data/eng 1.0.0 (https://github.com/naptha/tessdata)
+  4.0.0_best_int/eng.traineddata.gz (Tesseract traineddata, Apache-2.0)
+See LICENSE and the accompanying *.LICENSE.txt files.

@@ -30,6 +30,7 @@ Tanpa login, tanpa server, tanpa iklan — semua data tersimpan aman di HP Anda.
 
 ## Fitur Utama
 
+- **[Quick Scan](QUICK_SCAN.md)** — Pilih nominal dari gambar bukti pembayaran di Chrome atau Android. Versi Android juga menyediakan tombol melayang opsional.
 - **Buku Kas Modern & Saldo Berjalan** — Riwayat transaksi dikelompokkan per hari dengan kolom **Tanggal · Terima · Bayar** lengkap dengan saldo berjalan di setiap transaksi, ditambah filter **Semua · Harian · Mingguan · Bulanan · Tahunan**.
 - **Catat Cepat (Terima & Bayar)** — Tombol *fixed* di atas footer, chip nominal cepat (`+10rb`, `+25rb`, `+50rb`, `+100rb`), **Kalkulator Cepat**, tombol **Simpan & Lanjut**, serta lampiran **foto bukti tagihan** (kamera/galeri).
 - **Rincian Barang Otomatis** — Tambahkan daftar belanja/penjualan (nama barang, qty, satuan, harga) untuk menghitung total otomatis dan mengisi catatan multi-baris secara rapi.

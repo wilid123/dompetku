@@ -10,6 +10,8 @@ import '../../widgets/ui_kit.dart';
 import '../more/budgets_screen.dart';
 import '../more/debts_screen.dart';
 import '../more/manage_master_screen.dart';
+import '../quick_scan/quick_scan.dart';
+import '../quick_scan/scan_bridge.dart';
 import '../transaction/txn_detail_screen.dart';
 import '../transaction/txn_form_screen.dart';
 
@@ -630,6 +632,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => _openForm(TxType.income),
                   ),
                 ),
+                if (supportsScan) ...[
+                  const SizedBox(width: 10),
+                  IconButton.filled(
+                    tooltip: 'Quick Scan',
+                    iconSize: 26,
+                    padding: const EdgeInsets.all(13),
+                    onPressed: () => startQuickScan(context),
+                    icon: const Icon(Icons.document_scanner_outlined),
+                  ),
+                ],
                 const SizedBox(width: 12),
                 Expanded(
                   child: _ActionPillButton(
@@ -934,13 +946,18 @@ class _ActionPillButton extends StatelessWidget {
                   ),
                   child: Icon(icon, color: Colors.white, size: 17),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: fgColor,
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: fgColor,
+                      ),
+                    ),
                   ),
                 ),
               ],

@@ -9,6 +9,7 @@ import 'features/bills/bills_screen.dart';
 import 'features/calendar/calendar_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/more/more_screen.dart';
+import 'features/quick_scan/quick_scan.dart';
 import 'features/report/report_screen.dart';
 import 'widgets/ui_kit.dart';
 
@@ -70,7 +71,7 @@ class DompetkuApp extends StatelessWidget {
               },
             );
           },
-          home: const MainShell(),
+          home: const QuickScanHost(child: MainShell()),
         );
       },
     );

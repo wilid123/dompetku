@@ -66,7 +66,9 @@ class WebStore {
 
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kStoreKey, exportJson());
+    if (!await prefs.setString(_kStoreKey, exportJson())) {
+      throw StateError('Penyimpanan browser gagal.');
+    }
   }
 
   String exportJson() => jsonEncode({
@@ -219,6 +221,16 @@ class WebStore {
   }
 
   // ---------------- Transaksi ----------------
+  Future<Iterable<String>> transactionNotes(TxType type) async {
+    await _ensureLoaded();
+    final rows = _txns.where((row) => row['type'] == type.name).toList()
+      ..sort((a, b) {
+        final recent = (b['updated_at'] as int).compareTo(a['updated_at'] as int);
+        return recent != 0 ? recent : (b['id'] as int).compareTo(a['id'] as int);
+      });
+    return rows.map((row) => row['note'] as String? ?? '');
+  }
+
   Future<List<Txn>> transactions({
     DateTime? start,
     DateTime? end,
@@ -284,6 +296,8 @@ class WebStore {
 
   Future<int> saveTransaction(Txn t, List<String> photoPaths) async {
     await _ensureLoaded();
+    final oldTxns = List.of(_txns);
+    final oldAttachments = List.of(_attachments);
     final now = DateTime.now().millisecondsSinceEpoch;
     late int id;
     final map = Map<String, dynamic>.from(t.toMap())..['updated_at'] = now;
@@ -305,7 +319,13 @@ class WebStore {
         'created_at': now,
       });
     }
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      _txns = oldTxns;
+      _attachments = oldAttachments;
+      rethrow;
+    }
     return id;
   }
 
