@@ -11,14 +11,6 @@ class ScanAmount {
   final Rect bounds;
 }
 
-int suggestedAmount(List<ScanAmount> amounts) {
-  if (amounts.isEmpty) return 0;
-  // Prefer the large headline amount over smaller voucher prices.
-  return amounts
-      .reduce((a, b) => b.bounds.height > a.bounds.height ? b : a)
-      .amount;
-}
-
 Future<List<ScanAmount>> readAmounts(Uint8List bytes, bool cropped) async {
   final json = await engine
       .recognize(bytes, cropped)

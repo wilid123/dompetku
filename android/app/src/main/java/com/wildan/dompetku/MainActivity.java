@@ -17,25 +17,14 @@ import io.flutter.embedding.android.FlutterActivity;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.MethodChannel;
 import org.json.JSONArray;
-import java.util.HashMap;
-import java.util.Map;
 
 public class MainActivity extends FlutterActivity {
-    // The exported activity never accepts image data or commands from Intent extras.
-    private static Map<String, Object> pending;
     static boolean visible;
     static volatile String ocrStatus = "belum dicoba";
 
-    static void open(Context context, String action, byte[] image) {
-        Map<String, Object> item = new HashMap<>();
-        item.put("action", action);
-        if (image != null) item.put("image", image);
-        pending = item;
-        new android.os.Handler(context.getMainLooper()).postDelayed(() -> {
-            if (pending == item) pending = null;
-            item.clear();
-        }, 30000);
+    static void open(Context context, String action) {
         context.startActivity(new Intent(context, QuickEntryActivity.class)
+            .putExtra("entryType", action)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
@@ -76,14 +65,9 @@ public class MainActivity extends FlutterActivity {
                             BubbleService.toggle(this, (boolean) call.argument("enabled"));
                             result.success(null);
                             break;
-                        case "take":
-                            if (!(this instanceof QuickEntryActivity)) {
-                                result.success(null);
-                                break;
-                            }
-                            result.success(pending);
-                            if (pending != null) pending.clear();
-                            pending = null;
+                        case "entryType":
+                            result.success(this instanceof QuickEntryActivity
+                                ? getIntent().getStringExtra("entryType") : null);
                             break;
                         case "saved":
                             Toast.makeText(this, "Transaksi tersimpan", Toast.LENGTH_SHORT).show();

@@ -73,7 +73,7 @@ class _ScanSettingsState extends State<ScanSettings>
       'Android API ${state?['api']}',
       'Izin tombol: ${state?['allowed']}',
       'Layanan tombol: ${state?['enabled']}',
-      'Tangkapan terakhir: ${state?['capture']}',
+
       'OCR terakhir: ${state?['ocr']}',
       'Pilih area dahulu: $_manual',
     ].join('\n');
@@ -198,7 +198,7 @@ class _ScanSettingsState extends State<ScanSettings>
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Tombol melayang'),
                         subtitle: const Text(
-                          'Tampil di luar Dompetku. Android akan meminta izin sebelum mengambil satu gambar layar.',
+                          'Tampil di luar Dompetku. Ketuk untuk mencatat transaksi tanpa mengambil gambar layar.',
                         ),
                         value: _enabled,
                         onChanged: _toggle,
@@ -239,7 +239,7 @@ class _ScanSettingsState extends State<ScanSettings>
                         },
                       ),
                       const Text(
-                        'Ketuk untuk memindai. Tahan untuk menu cepat. Tarik ke tanda silang untuk mematikan. Kamu juga bisa menambahkan Quick Scan di panel setelan cepat Android.',
+                        'Tahan untuk menu cepat. Tarik ke tanda silang untuk mematikan. Kamu juga bisa menambahkan Quick Scan di panel setelan cepat Android.',
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -249,7 +249,7 @@ class _ScanSettingsState extends State<ScanSettings>
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Beberapa aplikasi dapat memblokir tombol atau tangkapan layar. Gunakan gambar bukti yang diizinkan atau catat manual.',
+                        'Jika tombol disembunyikan oleh aplikasi lain, buka Dompetku untuk mencatat transaksi.',
                       ),
                       TextButton.icon(
                         onPressed: _diagnose,

@@ -18,7 +18,7 @@ public class QuickScanTile extends TileService {
     @Override public void onClick() {
         super.onClick();
         Runnable launch = () -> {
-            Intent i = new Intent(this, CaptureActivity.class).setAction("toggle")
+            Intent i = new Intent(this, ToggleBubbleActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (Build.VERSION.SDK_INT >= 34) {
                 startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE));

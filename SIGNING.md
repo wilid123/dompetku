@@ -9,7 +9,7 @@ $secure = Get-Content "$HOME/Dompetku-Signing/password.dpapi" | ConvertTo-Secure
 ([System.Net.NetworkCredential]::new('', $secure)).Password | Set-Clipboard
 ```
 
-Naikkan versi dan nomor build di `pubspec.yaml`, misalnya `1.1.1+111`. Commit dan push ke main, lalu buat tag yang cocok dengan versi tersebut dan kirim ke GitHub. Contoh berikut untuk versi 1.1.1.
+Naikkan versi dan nomor build di `pubspec.yaml`, misalnya `1.1.1+112`. Commit dan push ke main, lalu buat tag yang cocok dengan versi tersebut dan kirim ke GitHub. Contoh berikut untuk versi 1.1.1.
 
 ```powershell
 git tag v1.1.1

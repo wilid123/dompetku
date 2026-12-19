@@ -21,7 +21,7 @@ public class BubbleService extends Service {
     private TextView close;
     private LinearLayout menu;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean capturing, dragging;
+    private boolean dragging;
     private int size, maxX, maxY;
     private float x0, y0;
     private int startX, startY;
@@ -43,7 +43,6 @@ public class BubbleService extends Service {
         data.put("allowed", Settings.canDrawOverlays(context));
         data.put("enabled", active != null);
         data.put("api", Build.VERSION.SDK_INT);
-        data.put("capture", CaptureService.lastStatus);
         data.put("ocr", MainActivity.ocrStatus);
         data.put("opacity", (double)p.getFloat("opacity", .6f));
         data.put("size", p.getInt("size", 48));
@@ -54,14 +53,9 @@ public class BubbleService extends Service {
     static void refresh() {
         BubbleService s = active;
         if (s == null || s.button == null) return;
-        boolean hide = MainActivity.visible || s.capturing;
+        boolean hide = MainActivity.visible;
         s.button.setVisibility(hide ? View.GONE : View.VISIBLE);
         if (hide) s.dismissExtras();
-    }
-
-    static void captureDone() {
-        if (active != null) active.capturing = false;
-        refresh();
     }
 
     static Notification notification(Service service, String message) {
@@ -119,7 +113,7 @@ public class BubbleService extends Service {
         layout.x = Math.round(maxX*prefs().getFloat("x",1f));
         layout.y = Math.round(maxY*prefs().getFloat("y",.5f));
         button = new ImageButton(this);
-        button.setContentDescription("Pindai nominal. Tahan untuk menu.");
+        button.setContentDescription("Catat transaksi. Tahan untuk menu.");
         button.setImageResource(R.drawable.ic_scan);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
@@ -131,12 +125,9 @@ public class BubbleService extends Service {
         button.setOnClickListener(v -> {
             if (menu != null) { dismissExtras(); return; }
             try {
-                startActivity(new Intent(this, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                capturing = true;
-                refresh();
+                MainActivity.open(this,"expense");
             } catch (RuntimeException error) {
-                captureDone();
-                Toast.makeText(this,"Gunakan pilihan gambar di Dompetku",Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,"Popup tidak dapat dibuka",Toast.LENGTH_SHORT).show();
             }
         });
         button.setOnLongClickListener(v -> { toggleMenu(); return true; });
@@ -205,9 +196,8 @@ public class BubbleService extends Service {
         menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setBackgroundColor(Color.WHITE);
-        menuItem("Pindai nominal", () -> button.performClick());
-        menuItem("+ Pemasukan", () -> MainActivity.open(this,"income",null));
-        menuItem("− Pengeluaran", () -> MainActivity.open(this,"expense",null));
+        menuItem("+ Pemasukan", () -> MainActivity.open(this,"income"));
+        menuItem("− Pengeluaran", () -> MainActivity.open(this,"expense"));
         menuItem("Buka Dompetku", () -> startActivity(new Intent(this,MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         menuItem("Matikan", this::stopSelf);

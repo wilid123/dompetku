@@ -38,16 +38,6 @@ Future<void> _frames(WidgetTester tester) async {
 }
 
 void main() {
-  test('Popup prefers headline over promo and allows manual fallback', () {
-    expect(
-      suggestedAmount(const [
-        ScanAmount(1, Rect.fromLTWH(.2, .5, .1, .02)),
-        ScanAmount(25000, Rect.fromLTWH(.2, .1, .2, .06)),
-      ]),
-      25000,
-    );
-    expect(suggestedAmount([]), 0);
-  });
   setUpAll(() => initializeDateFormatting('id_ID'));
   test(
     'Nominal Rp yang terpisah dan nominal promo memiliki posisi berbeda',
@@ -228,11 +218,16 @@ void main() {
         builder: (_) => const Dialog(
           child: SizedBox(
             width: 320,
-            child: QuickEntry(amount: 12000, compact: true),
+            child: QuickEntry(amount: 0, compact: true),
           ),
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        isEmpty,
+      );
+      await tester.enterText(find.byType(TextField).first, '12000');
       expect(find.text('E-Wallet'), findsOneWidget);
       expect(find.text('Rincian lainnya'), findsNothing);
       await tester.enterText(find.byType(TextField).last, 'Batagor');
