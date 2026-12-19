@@ -7,7 +7,7 @@
 **Aplikasi pencatat keuangan pribadi yang ringan, modern, dan 100% offline.**  
 Tanpa login, tanpa server, tanpa iklan — semua data tersimpan aman di HP Anda.
 
-[![Download Dompetku APK](https://img.shields.io/badge/Download_APK-Dompetku.apk_(Android)-3B82F6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wilid123/dompetku/releases/latest/download/Dompetku.apk)
+[![Download Dompetku APK](https://img.shields.io/badge/Download_APK-Dompetku.apk_(Android)-3B82F6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wilid123/dompetku/releases/download/v1.0.0/Dompetku.apk)
 
 ![Platform](https://img.shields.io/badge/Platform-Android_(arm64)-16A34A?style=flat-square)
 ![Offline](https://img.shields.io/badge/100%25-Offline-6366F1?style=flat-square)
@@ -93,4 +93,4 @@ flutter analyze
 flutter test
 ```
 
-Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`) dan memperbarui halaman [Releases](https://github.com/wilid123/dompetku/releases/latest) setiap kali ada push ke branch `main`.
+Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`) dan memperbarui halaman [Releases](https://github.com/wilid123/dompetku/releases/latest) saat tag versi seperti `v1.1.0` dikirim.

@@ -99,6 +99,28 @@ class Repository {
   }
 
   // ---------------- Transaksi ----------------
+  Future<List<String>> transactionNotes(TxType type) async {
+    final Iterable<String> notes;
+    if (kIsWeb) {
+      notes = await _web.transactionNotes(type);
+    } else {
+      final db = await _dbp.db;
+      final rows = await db.query(
+        'transactions',
+        columns: ['note'],
+        where: 'type = ?',
+        whereArgs: [type.name],
+        orderBy: 'updated_at DESC, id DESC',
+      );
+      notes = rows.map((row) => row['note'] as String? ?? '');
+    }
+    final seen = <String>{};
+    return [
+      for (final note in notes.map((text) => text.trim()))
+        if (note.isNotEmpty && seen.add(note.toLowerCase())) note,
+    ];
+  }
+
   static const _selectTxn = '''
     SELECT t.*, c.name AS c_name, c.icon AS c_icon, c.color AS c_color,
       pm.name AS pm_name,

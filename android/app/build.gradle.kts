@@ -30,11 +30,19 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            System.getenv("DOMPETKU_STORE_FILE")?.let { storeFile = file(it) }
+            storeType = "PKCS12"
+            storePassword = System.getenv("DOMPETKU_STORE_PASSWORD")
+            keyAlias = "dompetku"
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
         }

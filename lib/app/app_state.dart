@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,39 +57,37 @@ class AppState extends ChangeNotifier {
     await prefs.setString(_kName, userName);
   }
 
-  Future<void> setAvatarFromPickedFile(XFile file) async {
-    String saved;
+  Future<void> setAvatar(Uint8List png) async {
+    final String saved;
     if (kIsWeb) {
-      final bytes = await file.readAsBytes();
-      saved = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      saved = 'data:image/png;base64,${base64Encode(png)}';
     } else {
       final base = await getApplicationDocumentsDirectory();
-      final ext = p.extension(file.path).isEmpty ? '.jpg' : p.extension(file.path);
-      final dest = p.join(
-          base.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}$ext');
-      await File(file.path).copy(dest);
-      // Hapus file avatar lama jika ada
-      if (avatarPath != null && !avatarPath!.startsWith('data:')) {
-        try {
-          final old = File(avatarPath!);
-          if (await old.exists()) await old.delete();
-        } catch (_) {}
-      }
-      saved = dest;
+      saved = p.join(
+          base.path, 'avatar_${DateTime.now().millisecondsSinceEpoch}.png');
+      await File(saved).writeAsBytes(png);
     }
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setString(_kAvatar, saved)) {
+      throw StateError('Foto profil tidak dapat disimpan.');
+    }
+    final previous = avatarPath;
     avatarPath = saved;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kAvatar, saved);
+    if (previous != saved) await _deleteAvatarFile(previous);
+  }
+
+  Future<void> _deleteAvatarFile(String? path) async {
+    if (kIsWeb || path == null || path.startsWith('data:')) return;
+    try {
+      await File(path).delete();
+    } on FileSystemException {
+      // Foto lama mungkin sudah tidak ada.
+    }
   }
 
   Future<void> clearAvatar() async {
-    if (!kIsWeb && avatarPath != null && !avatarPath!.startsWith('data:')) {
-      try {
-        final old = File(avatarPath!);
-        if (await old.exists()) await old.delete();
-      } catch (_) {}
-    }
+    await _deleteAvatarFile(avatarPath);
     avatarPath = null;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();

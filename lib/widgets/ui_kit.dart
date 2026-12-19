@@ -5,6 +5,7 @@ import '../app/app_state.dart';
 import '../app/theme.dart';
 import '../core/format.dart';
 import '../data/models.dart';
+import 'avatar_crop_dialog.dart';
 import 'receipt_image.dart';
 
 /// Kartu putih membulat (radius 24) dengan bayangan lembut sesuai desain referensi.
@@ -408,13 +409,12 @@ class UserAvatar extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2.5),
                   boxShadow: softShadow(context),
                 ),
-                clipBehavior: Clip.antiAlias,
                 child: path != null && path.isNotEmpty
-                    ? ReceiptImage(
-                        key: ValueKey(path),
-                        source: path,
-                        width: size,
-                        height: size,
+                    ? ClipOval(
+                        child: ReceiptImage(
+                          key: ValueKey(path),
+                          source: path,
+                        ),
                       )
                     : Center(
                         child: Text(
@@ -463,12 +463,15 @@ Future<void> showAvatarPickerSheet(BuildContext context) async {
     try {
       final file = await picker.pickImage(
         source: source,
-        maxWidth: 512,
-        imageQuality: 80,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 95,
       );
-      if (file != null) {
-        await AppState.instance.setAvatarFromPickedFile(file);
-      }
+      if (file == null || !context.mounted) return;
+      final bytes = await file.readAsBytes();
+      if (!context.mounted) return;
+      final cropped = await showAvatarCropDialog(context, bytes);
+      if (cropped != null) await AppState.instance.setAvatar(cropped);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

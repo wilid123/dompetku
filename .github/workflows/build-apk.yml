@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, master]
+    tags: ["v*.*.*"]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   build-apk:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 
     steps:
@@ -39,7 +40,20 @@ jobs:
           flutter test
 
       - name: Build release APK (arm64)
-        run: flutter build apk --release --target-platform android-arm64
+        env:
+          DOMPETKU_STORE_BASE64: ${{ secrets.DOMPETKU_STORE_BASE64 }}
+          DOMPETKU_STORE_PASSWORD: ${{ secrets.DOMPETKU_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${DOMPETKU_STORE_BASE64:?Missing signing key. See SIGNING.md}"
+          : "${DOMPETKU_STORE_PASSWORD:?Missing signing password. See SIGNING.md}"
+          export DOMPETKU_STORE_FILE="$RUNNER_TEMP/dompetku.p12"
+          trap 'rm -f "$DOMPETKU_STORE_FILE"' EXIT
+          umask 077
+          printf '%s' "$DOMPETKU_STORE_BASE64" | base64 --decode > "$DOMPETKU_STORE_FILE"
+          unset DOMPETKU_STORE_BASE64
+          keytool -list -keystore "$DOMPETKU_STORE_FILE" -storepass:env DOMPETKU_STORE_PASSWORD -alias dompetku
+          flutter build apk --release --target-platform android-arm64
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Dompetku.apk
@@ -55,10 +69,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest build/app/outputs/flutter-apk/Dompetku.apk --clobber
-          else
-            gh release create latest build/app/outputs/flutter-apk/Dompetku.apk \
-              --title "Dompetku (Versi Terbaru)" \
-              --notes "Tap **Dompetku.apk** di bawah untuk langsung mengunduh dan install di HP Android."
+          version=$(awk '/^version:/{print $2}' pubspec.yaml)
+          test "v${version%+*}" = "$GITHUB_REF_NAME"
+          latest=true
+          notes="Quick Scan, tombol melayang putih, dan popup pencatatan. Android ARM64."
+          if [[ "$GITHUB_REF_NAME" == v1.0.0 ]]; then
+            latest=false
+            notes="Versi cadangan sebelum Quick Scan. Android ARM64."
           fi
+          gh release create "$GITHUB_REF_NAME" build/app/outputs/flutter-apk/Dompetku.apk \
+            --verify-tag --latest="$latest" --title "Dompetku $GITHUB_REF_NAME" \
+            --notes "$notes Cadangkan data sebelum beralih dari APK lama bertanda tangan debug."

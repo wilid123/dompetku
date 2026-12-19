@@ -219,6 +219,16 @@ class WebStore {
   }
 
   // ---------------- Transaksi ----------------
+  Future<Iterable<String>> transactionNotes(TxType type) async {
+    await _ensureLoaded();
+    final rows = _txns.where((row) => row['type'] == type.name).toList()
+      ..sort((a, b) {
+        final recent = (b['updated_at'] as int).compareTo(a['updated_at'] as int);
+        return recent != 0 ? recent : (b['id'] as int).compareTo(a['id'] as int);
+      });
+    return rows.map((row) => row['note'] as String? ?? '');
+  }
+
   Future<List<Txn>> transactions({
     DateTime? start,
     DateTime? end,
