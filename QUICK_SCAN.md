@@ -15,7 +15,7 @@ Quick Scan membaca angka. Pengguna menentukan nominal, jenis, dan tujuan transak
 
 1. Buka **Lainnya → Quick Scan**, aktifkan **Tombol melayang**, lalu berikan izin tampil di atas aplikasi lain untuk Dompetku. Kembali ke Dompetku dan periksa tombol pengaturan. Ukuran, opasitas, dan posisi dapat disesuaikan.
 2. Buka bukti pembayaran yang sudah selesai. Tombol disembunyikan saat Dompetku di depan. Ketuk tombol di luar Dompetku, setujui dialog Android, lalu pilih aplikasi yang memuat bukti jika pilihan tersebut tersedia. Jangan memindai saat PIN atau data rahasia terlihat.
-3. Android mengambil satu gambar. Dompetku membuka layar pemilihan nominal dan form cepat. Setelah disimpan atau dibatalkan, Dompetku kembali ke latar belakang.
+3. Android mengambil satu gambar. Jika **Pilih area terlebih dahulu** aktif, pilih area dan nominal secara manual. Jika tidak, popup mengutamakan nominal dengan teks paling tinggi. Periksa angka, isi catatan, pilih **Terima** atau **Bayar**, lalu tekan **Simpan**. Popup menutup setelah berhasil menyimpan. Metode pembayaran memakai **E-Wallet**. Popup tidak melampirkan gambar.
 4. Tahan tombol untuk menu cepat, termasuk pencatatan manual. Tarik ke tanda silang untuk mematikan. Kamu juga dapat menambahkan ubin **Quick Scan** melalui menu edit panel setelan cepat Android untuk menyalakan atau mematikan tombol.
 
 Android meminta persetujuan untuk setiap sesi. Jika aplikasi tujuan menyembunyikan tombol atau memblokir tangkapan layar, gunakan gambar bukti yang diizinkan dari galeri atau catat manual. Setelah sistem menghentikan layanan atau HP dimulai ulang, aktifkan kembali tombol bila dibutuhkan.

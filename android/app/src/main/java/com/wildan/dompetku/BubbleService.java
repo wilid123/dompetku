@@ -123,7 +123,9 @@ public class BubbleService extends Service {
         button.setImageResource(R.drawable.ic_scan);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Color.rgb(37,99,235));
+        bg.setColor(Color.WHITE);
+        bg.setStroke(dp(1), Color.rgb(218,223,230));
+        button.setColorFilter(Color.rgb(80,91,107));
         button.setBackground(bg);
         button.setAlpha(prefs().getFloat("opacity",.6f));
         button.setOnClickListener(v -> {

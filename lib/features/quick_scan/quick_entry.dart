@@ -12,10 +12,12 @@ class QuickEntry extends StatefulWidget {
   const QuickEntry({
     super.key,
     required this.amount,
+    this.compact = false,
     this.receipt,
     this.type = TxType.expense,
   });
   final int amount;
+  final bool compact;
   final Uint8List? receipt;
   final TxType type;
 
@@ -68,19 +70,28 @@ class _QuickEntryState extends State<QuickEntry> {
               PaymentMethod(name: name, icon: 'ewallet'),
           ...methods.where((m) => m.isActive),
         ];
-        _method =
-            _methods
-                .where(
-                  (m) =>
-                      m.id != null &&
-                      m.id == AppState.instance.lastPaymentMethodId &&
-                      (widget.receipt == null || m.icon == 'ewallet'),
-                )
-                .firstOrNull ??
-            _methods
-                .where((m) => m.icon == 'ewallet' && m.id != null)
-                .firstOrNull ??
-            _methods.firstOrNull;
+        if (widget.compact) {
+          _method =
+              _methods
+                  .where((m) => m.name.toLowerCase() == 'e-wallet')
+                  .firstOrNull ??
+              const PaymentMethod(name: 'E-Wallet', icon: 'ewallet');
+          if (!_methods.contains(_method)) _methods.add(_method!);
+        } else {
+          _method =
+              _methods
+                  .where(
+                    (m) =>
+                        m.id != null &&
+                        m.id == AppState.instance.lastPaymentMethodId &&
+                        (widget.receipt == null || m.icon == 'ewallet'),
+                  )
+                  .firstOrNull ??
+              _methods
+                  .where((m) => m.icon == 'ewallet' && m.id != null)
+                  .firstOrNull ??
+              _methods.firstOrNull;
+        }
       }
       if (!mounted || type != _type) return;
       setState(() {
@@ -274,21 +285,33 @@ class _QuickEntryState extends State<QuickEntry> {
                         ? 'Catatan pemasukan'
                         : 'Apa yang kamu beli?',
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Rincian lainnya'),
-                    subtitle: Text(
-                      [
-                        _category?.name,
-                        _method?.name,
-                        if (_attach) 'Ada lampiran',
-                      ].whereType<String>().join(' · '),
+                  if (widget.compact)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.account_balance_wallet_outlined, size: 18),
+                          SizedBox(width: 8),
+                          Text('E-Wallet'),
+                        ],
+                      ),
+                    )
+                  else
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Rincian lainnya'),
+                      subtitle: Text(
+                        [
+                          _category?.name,
+                          _method?.name,
+                          if (_attach) 'Ada lampiran',
+                        ].whereType<String>().join(' · '),
+                      ),
+                      trailing: Icon(
+                        _details ? Icons.expand_less : Icons.expand_more,
+                      ),
+                      onTap: () => setState(() => _details = !_details),
                     ),
-                    trailing: Icon(
-                      _details ? Icons.expand_less : Icons.expand_more,
-                    ),
-                    onTap: () => setState(() => _details = !_details),
-                  ),
                   if (_details) ...[
                     DropdownButtonFormField<Category>(
                       initialValue: _category,

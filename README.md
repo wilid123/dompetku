@@ -94,4 +94,4 @@ flutter analyze
 flutter test
 ```
 
-Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`) dan memperbarui halaman [Releases](https://github.com/wilid123/dompetku/releases/latest) setiap kali ada push ke branch `main`.
+Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) otomatis membangun **`Dompetku.apk`** (`android-arm64`) dan memperbarui halaman [Releases](https://github.com/wilid123/dompetku/releases/latest) saat tag versi seperti `v1.1.0` dikirim.

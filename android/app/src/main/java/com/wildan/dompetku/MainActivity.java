@@ -35,9 +35,8 @@ public class MainActivity extends FlutterActivity {
             if (pending == item) pending = null;
             item.clear();
         }, 30000);
-        context.startActivity(new Intent(context, MainActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        context.startActivity(new Intent(context, QuickEntryActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
     @Override protected void onStart() {
@@ -78,6 +77,10 @@ public class MainActivity extends FlutterActivity {
                             result.success(null);
                             break;
                         case "take":
+                            if (!(this instanceof QuickEntryActivity)) {
+                                result.success(null);
+                                break;
+                            }
                             result.success(pending);
                             if (pending != null) pending.clear();
                             pending = null;
@@ -88,7 +91,7 @@ public class MainActivity extends FlutterActivity {
                             break;
                         case "return":
                             result.success(null);
-                            moveTaskToBack(true);
+                            if (this instanceof QuickEntryActivity) finishAndRemoveTask();
                             break;
                         default:
                             result.notImplemented();

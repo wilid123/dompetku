@@ -86,7 +86,7 @@ Future<void> startQuickScan(
   }
 }
 
-/// Takes a single in-memory result only when Android brings Dompetku forward.
+/// Refresh transactions saved by the separate Android popup.
 class QuickScanHost extends StatefulWidget {
   const QuickScanHost({super.key, required this.child});
   final Widget child;
@@ -96,39 +96,17 @@ class QuickScanHost extends StatefulWidget {
 
 class _QuickScanHostState extends State<QuickScanHost>
     with WidgetsBindingObserver {
-  bool _busy = false;
   @override
   void initState() {
     super.initState();
     if (isAndroidScan) {
       WidgetsBinding.instance.addObserver(this);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _take());
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _take();
-  }
-
-  Future<void> _take() async {
-    if (!mounted || _busy) return;
-    _busy = true;
-    try {
-      final data = await scanChannel.invokeMapMethod<String, dynamic>('take');
-      if (!mounted || data == null) return;
-      final capture = data['image'] as Uint8List?;
-      final action = data['action'];
-      if (action == 'scan' && capture == null) return;
-      await startQuickScan(
-        context,
-        capture: capture,
-        manual: action == 'scan' ? null : TxTypeX.parse(action),
-        external: true,
-      );
-    } finally {
-      _busy = false;
-    }
+    if (state == AppLifecycleState.resumed) AppState.instance.dataChanged();
   }
 
   @override
